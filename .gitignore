@@ -141,6 +141,26 @@ Thumbs.db
 *.ndf
 
 # ===========================
+# Deployment Artifacts
+# ===========================
+
+# ZIP deployment files
+*.zip
+backend-build.zip
+frontend-build.zip
+database-export.zip
+
+# Database exports
+database-export.sql
+
+# Published/compiled backend
+be/publish/
+
+# User uploaded files
+be/wwwroot/uploads/
+be/publish/wwwroot/uploads/
+
+# ===========================
 # Others
 # ===========================
 
