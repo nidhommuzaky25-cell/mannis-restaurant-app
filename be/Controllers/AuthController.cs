@@ -19,7 +19,7 @@ namespace be.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
-            var (isSuccess, token, username, errorMessage) = await _authService.LoginAsync(dto.Username, dto.Password);
+            var (isSuccess, token, username, refreshToken, errorMessage) = await _authService.LoginAsync(dto.Username, dto.Password);
 
             if (!isSuccess)
             {
@@ -34,7 +34,27 @@ namespace be.Controllers
             {
                 message = "Login berhasil!",
                 token = token,
-                username = username
+                username = username,
+                refreshToken = refreshToken
+            });
+        }
+
+        // POST /api/auth/refresh
+        [HttpPost("refresh")]
+        public async Task<IActionResult> Refresh([FromBody] RefreshTokenDto dto)
+        {
+            var (isSuccess, newToken, newRefreshToken, errorMessage) = await _authService.RefreshTokenAsync(dto.RefreshToken);
+
+            if (!isSuccess)
+            {
+                return Unauthorized(new { message = errorMessage });
+            }
+
+            return Ok(new
+            {
+                message = "Token refreshed successfully!",
+                token = newToken,
+                refreshToken = newRefreshToken
             });
         }
     }

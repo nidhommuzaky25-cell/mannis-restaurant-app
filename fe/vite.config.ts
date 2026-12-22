@@ -9,5 +9,10 @@ export default defineConfig({
     hmr: {
       clientPort: 5173, // Mengunci port agar websocket tidak nyasar dan menghasilkan error 400
     },
+    allowedHosts: [
+      '.ngrok-free.dev',
+      '.ngrok.io',
+      'localhost'
+    ],
   },
 })
