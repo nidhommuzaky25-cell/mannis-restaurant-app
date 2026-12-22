@@ -1,5 +1,4 @@
-import { getApiUrl } from '../config/api';
-import { getAuthHeaders } from './authService';
+import { apiGet, apiPost, apiPut, apiDelete, handleJsonResponse, apiFetch } from '../utils/apiClient';
 
 /**
  * Product Service
@@ -33,79 +32,43 @@ export interface ProductUpdateDto extends ProductCreateDto {
  * Get all products atau search products by keyword
  */
 export const getAllProducts = async (search?: string): Promise<Product[]> => {
-  const url = search 
-    ? getApiUrl(`/api/products?search=${encodeURIComponent(search)}`)
-    : getApiUrl('/api/products');
+  const endpoint = search 
+    ? `/api/products?search=${encodeURIComponent(search)}`
+    : '/api/products';
   
-  const response = await fetch(url);
-  
-  if (!response.ok) {
-    throw new Error(`Failed to fetch products: ${response.statusText}`);
-  }
-  
-  return response.json();
+  const response = await apiGet(endpoint, { skipAuth: true }); // Public endpoint
+  return handleJsonResponse<Product[]>(response);
 };
 
 /**
  * Get product by ID
  */
 export const getProductById = async (id: number): Promise<Product> => {
-  const response = await fetch(getApiUrl(`/api/products/${id}`));
-  
-  if (!response.ok) {
-    throw new Error(`Failed to fetch product: ${response.statusText}`);
-  }
-  
-  return response.json();
+  const response = await apiGet(`/api/products/${id}`, { skipAuth: true }); // Public endpoint
+  return handleJsonResponse<Product>(response);
 };
 
 /**
  * Create new product (Admin only - requires JWT)
  */
 export const createProduct = async (product: ProductCreateDto): Promise<Product> => {
-  const response = await fetch(getApiUrl('/api/products'), {
-    method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(product),
-  });
-  
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `Failed to create product: ${response.statusText}`);
-  }
-  
-  return response.json();
+  const response = await apiPost('/api/products', product);
+  return handleJsonResponse<Product>(response);
 };
 
 /**
  * Update existing product (Admin only - requires JWT)
  */
 export const updateProduct = async (product: ProductUpdateDto): Promise<Product> => {
-  const response = await fetch(getApiUrl(`/api/products/${product.productId}`), {
-    method: 'PUT',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(product),
-  });
-  
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `Failed to update product: ${response.statusText}`);
-  }
-  
-  return response.json();
+  const response = await apiPut(`/api/products/${product.productId}`, product);
+  return handleJsonResponse<Product>(response);
 };
 
 /**
  * Delete product (Admin only - requires JWT)
  */
 export const deleteProduct = async (productId: number): Promise<void> => {
-  const token = localStorage.getItem('admin_token');
-  const response = await fetch(getApiUrl(`/api/products/${productId}`), {
-    method: 'DELETE',
-    headers: {
-      'Authorization': token ? `Bearer ${token}` : ''
-    }
-  });
+  const response = await apiDelete(`/api/products/${productId}`);
   
   if (!response.ok) {
     throw new Error(`Failed to delete product: ${response.statusText}`);
@@ -119,18 +82,12 @@ export const uploadProductImage = async (file: File): Promise<{ imageUrl: string
   const formData = new FormData();
   formData.append('file', file);
   
-  const token = localStorage.getItem('admin_token');
-  const response = await fetch(getApiUrl('/api/products/upload-image'), {
+  // For file upload, we need custom headers (no Content-Type)
+  const response = await apiFetch('/api/products/upload-image', {
     method: 'POST',
-    headers: {
-      'Authorization': token ? `Bearer ${token}` : ''
-    },
+    headers: {}, // Empty headers, let browser set Content-Type for FormData
     body: formData,
   });
   
-  if (!response.ok) {
-    throw new Error(`Failed to upload image: ${response.statusText}`);
-  }
-  
-  return response.json();
+  return handleJsonResponse<{ imageUrl: string }>(response);
 };

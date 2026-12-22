@@ -1,17 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MenuDetail from './MenuDetail';
-import { getApiUrl } from '../config/api';
-
-interface Product {
-  productId: number;
-  productName: string;
-  category: string;
-  price: number;
-  description: string;
-  imageUrl: string;
-  isAvailable: boolean;
-}
+import { getAllProducts, type Product } from '../services/productService';
 
 interface CartItem {
   productId: number;
@@ -38,6 +28,7 @@ export default function Menu() {
   const [loading, setLoading] = useState(true);
   const [cart, setCart] = useState<CartItem[]>(getCart());
   const [activeCategory, setActiveCategory] = useState('Semua Menu');
+  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
 
   const navigate = useNavigate();
@@ -50,15 +41,16 @@ export default function Menu() {
 
   const handleCloseModal = () => {
     setSelectedProductId(null);
-    setCart(getCart());
+    // Refresh cart from localStorage after modal closes
+    const updatedCart = getCart();
+    setCart(updatedCart);
   };
 
   // Load all products once on mount
   const fetchAllProducts = async () => {
     try {
       setLoading(true);
-      const res = await fetch(getApiUrl('/api/products'));
-      const data = await res.json();
+      const data = await getAllProducts();
       setAllProducts(data);
       setProducts(data);
     } catch (e) {
@@ -191,44 +183,61 @@ export default function Menu() {
               )}
             </div>
 
-            {/* Category Pills/Chips (Lebih modern daripada dropdown) */}
-            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`px-4 py-2.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all flex items-center gap-2 ${
-                    activeCategory === cat
-                      ? 'text-white shadow-lg'
-                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                  }`}
-                  style={activeCategory === cat ? { backgroundColor: '#B8A98C', boxShadow: '0 10px 25px -5px rgba(184, 169, 140, 0.3)' } : {}}
+            {/* Category Dropdown */}
+            <div className="relative">
+              {/* Dropdown Button */}
+              <button
+                onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-stone-200 bg-white text-[14px] font-semibold text-[#2e2520] hover:border-stone-300 transition"
+              >
+                <span>{activeCategory}</span>
+                <svg 
+                  className={`w-4 h-4 text-stone-400 transition-transform ${showCategoryDropdown ? 'rotate-180' : ''}`} 
+                  fill="none" 
+                  stroke="currentColor" 
+                  strokeWidth="2.5" 
+                  viewBox="0 0 24 24"
                 >
-                  {/* Icon per kategori */}
-                  {cat === 'Semua Menu' && (
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.25" />
-                    </svg>
-                  )}
-                  {cat === 'Makanan Berat' && (
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 8.25v-1.5m0 1.5c-1.355 0-2.697.056-4.024.166C6.845 8.51 6 9.473 6 10.608v2.513m6-4.87c1.355 0 2.697.055 4.024.165C17.155 8.51 18 9.473 18 10.608v2.513m-3-4.87v-1.5m-6 1.5v-1.5m12 9.75l-1.5.75a3.354 3.354 0 01-3 0 3.354 3.354 0 00-3 0 3.354 3.354 0 01-3 0 3.354 3.354 0 00-3 0 3.354 3.354 0 01-3 0L3 16.5m15-3.38a48.474 48.474 0 00-6-.37c-2.032 0-4.034.125-6 .37m12 0c.39.049.777.102 1.163.16 1.07.16 1.837 1.094 1.837 2.175v5.17c0 .62-.504 1.124-1.125 1.124H4.125A1.125 1.125 0 013 20.625v-5.17c0-1.08.768-2.014 1.837-2.174A47.78 47.78 0 016 13.12M12.265 3.11a.375.375 0 11-.53 0L12 2.845l.265.265zm-3 0a.375.375 0 11-.53 0L9 2.845l.265.265zm6 0a.375.375 0 11-.53 0L15 2.845l.265.265z" />
-                    </svg>
-                  )}
-                  {cat === 'Makanan Ringan' && (
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 8.25v-1.5m0 1.5c-1.355 0-2.697.056-4.024.166C6.845 8.51 6 9.473 6 10.608v2.513m6-4.87c1.355 0 2.697.055 4.024.165C17.155 8.51 18 9.473 18 10.608v2.513M15 8.25v-1.5m-6 1.5v-1.5m12 9.75l-1.5.75a3.354 3.354 0 01-3 0 3.354 3.354 0 00-3 0 3.354 3.354 0 01-3 0 3.354 3.354 0 00-3 0 3.354 3.354 0 01-3 0L3 16.5m15-3.38a48.474 48.474 0 00-6-.37c-2.032 0-4.034.125-6 .37m12 0c.39.049.777.102 1.163.16 1.07.16 1.837 1.094 1.837 2.175v5.17c0 .62-.504 1.124-1.125 1.124H4.125A1.125 1.125 0 013 20.625v-5.17c0-1.08.768-2.014 1.837-2.174A47.78 47.78 0 016 13.12" />
-                    </svg>
-                  )}
-                  {cat === 'Minuman' && (
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 18a3.75 3.75 0 00.495-7.467 5.99 5.99 0 00-1.925 3.546 5.974 5.974 0 01-2.133-1A3.75 3.75 0 0012 18z" />
-                    </svg>
-                  )}
-                  {cat}
-                </button>
-              ))}
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                </svg>
+              </button>
+
+              {/* Dropdown Menu */}
+              {showCategoryDropdown && (
+                <>
+                  {/* Backdrop */}
+                  <div 
+                    className="fixed inset-0 z-30" 
+                    onClick={() => setShowCategoryDropdown(false)}
+                  />
+                  
+                  {/* Dropdown List */}
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-xl border border-stone-200 overflow-hidden z-40">
+                    {CATEGORIES.map((cat) => (
+                      <button
+                        key={cat}
+                        onClick={() => {
+                          setActiveCategory(cat);
+                          setShowCategoryDropdown(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-4 py-3 text-[14px] font-semibold transition-colors text-left ${
+                          activeCategory === cat
+                            ? 'text-white'
+                            : 'text-stone-600 hover:bg-stone-50'
+                        }`}
+                        style={activeCategory === cat ? { backgroundColor: '#B8A98C' } : {}}
+                      >
+                        {cat}
+                        {activeCategory === cat && (
+                          <svg className="w-4 h-4 ml-auto" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                          </svg>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </header>

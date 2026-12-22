@@ -59,7 +59,7 @@ interface ProductFormProps {
 
 function ProductFormModal({ isEditing, initial, onSave, onCancel }: ProductFormProps) {
   const [productName, setProductName] = useState(initial.productName ?? '');
-  const [category, setCategory] = useState(initial.category ?? 'Main Course');
+  const [category, setCategory] = useState(initial.category ?? 'Makanan Berat'); // ✅ Fix default
   const [price, setPrice] = useState(initial.price ?? 0);
   const [description, setDescription] = useState(initial.description ?? '');
   const [imagePreview, setImagePreview] = useState(initial.imageUrl ?? '');
@@ -188,11 +188,14 @@ function ProductFormModal({ isEditing, initial, onSave, onCancel }: ProductFormP
 
 // ── Main Inventory Page ────────────────────────────────
 const PAGE_SIZE = 8;
+const CATEGORIES = ['Semua Menu', 'Makanan Berat', 'Makanan Ringan', 'Minuman'];
 
 export default function AdminInventory() {
   const [products, setProducts] = useState<Product[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]); // Store all products
   const [search, setSearch] = useState('');
+  const [activeCategory, setActiveCategory] = useState('Semua Menu'); // Filter kategori
+  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false); // Dropdown state
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -223,22 +226,29 @@ export default function AdminInventory() {
     fetchAllProducts();
   }, []);
 
-  // Client-side filtering for search (no API call)
+  // Client-side filtering for search + category
   useEffect(() => {
+    let filtered = allProducts;
+
+    // Filter by search keyword
     if (search.trim()) {
       const keyword = search.toLowerCase();
-      const filtered = allProducts.filter(product =>
+      filtered = filtered.filter(product =>
         product.productName.toLowerCase().includes(keyword) ||
         product.category.toLowerCase().includes(keyword) ||
         product.description.toLowerCase().includes(keyword) ||
         `FB-${String(product.productId).padStart(3, '0')}`.toLowerCase().includes(keyword)
       );
-      setProducts(filtered);
-    } else {
-      setProducts(allProducts);
     }
+
+    // Filter by category
+    if (activeCategory !== 'Semua Menu') {
+      filtered = filtered.filter(p => p.category === activeCategory);
+    }
+
+    setProducts(filtered);
     setCurrentPage(1);
-  }, [search, allProducts]);
+  }, [search, activeCategory, allProducts]);
 
   const handleSaveProduct = async (payload: Omit<Product, 'productId'> & { productId: number }) => {
     const isEditing = payload.productId !== 0;
@@ -313,8 +323,9 @@ export default function AdminInventory() {
         </header>
 
         <main className="px-8 py-6 space-y-5">
-          {/* Search + New Product */}
+          {/* Search + Category Dropdown + New Product */}
           <div className="flex items-center gap-4">
+            {/* Search box */}
             <div className="relative flex-1 max-w-md">
               <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" strokeLinecap="round" />
@@ -334,6 +345,63 @@ export default function AdminInventory() {
                 </button>
               )}
             </div>
+
+            {/* Category Dropdown - Sama seperti Menu.tsx */}
+            <div className="relative w-56">
+              <button
+                onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
+                className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-[13px] font-semibold text-stone-700 hover:border-amber-400 hover:bg-amber-50 transition shadow-sm"
+              >
+                <span>{activeCategory}</span>
+                <svg 
+                  className={`w-4 h-4 text-stone-400 transition-transform ${showCategoryDropdown ? 'rotate-180' : ''}`} 
+                  fill="none" 
+                  stroke="currentColor" 
+                  strokeWidth="2.5" 
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                </svg>
+              </button>
+
+              {/* Dropdown Menu */}
+              {showCategoryDropdown && (
+                <>
+                  {/* Backdrop */}
+                  <div 
+                    className="fixed inset-0 z-30" 
+                    onClick={() => setShowCategoryDropdown(false)}
+                  />
+                  
+                  {/* Dropdown List */}
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-xl border border-stone-200 overflow-hidden z-40">
+                    {CATEGORIES.map((cat) => (
+                      <button
+                        key={cat}
+                        onClick={() => {
+                          setActiveCategory(cat);
+                          setShowCategoryDropdown(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-4 py-2.5 text-[13px] font-semibold transition-colors text-left ${
+                          activeCategory === cat
+                            ? 'bg-amber-500 text-white'
+                            : 'text-stone-600 hover:bg-stone-50'
+                        }`}
+                      >
+                        {cat}
+                        {activeCategory === cat && (
+                          <svg className="w-4 h-4 ml-auto" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                          </svg>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* New Product Button */}
             <button onClick={openAdd} className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white font-bold text-[14px] px-5 py-2.5 rounded-xl transition shadow-sm whitespace-nowrap">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
               New Product

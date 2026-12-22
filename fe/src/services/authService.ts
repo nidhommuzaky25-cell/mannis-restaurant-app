@@ -36,9 +36,13 @@ export const login = async (credentials: LoginDto): Promise<LoginResponse> => {
 /**
  * Save auth token to localStorage
  */
-export const saveAuthToken = (token: string, username: string): void => {
+export const saveAuthToken = (token: string, username: string, refreshToken?: string): void => {
   localStorage.setItem('admin_token', token);
   localStorage.setItem('admin_user', username);
+  
+  if (refreshToken) {
+    localStorage.setItem('refresh_token', refreshToken);
+  }
 };
 
 /**
@@ -61,6 +65,7 @@ export const getCurrentUser = (): string | null => {
 export const clearAuthData = (): void => {
   localStorage.removeItem('admin_token');
   localStorage.removeItem('admin_user');
+  localStorage.removeItem('refresh_token');
 };
 
 /**

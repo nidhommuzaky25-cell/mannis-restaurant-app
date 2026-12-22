@@ -107,7 +107,6 @@ const PAGE_SIZE = 5;
 export default function AdminOrders() {
   const [orders, setOrders] = useState<OrderData[]>([]);
   const [allOrders, setAllOrders] = useState<OrderData[]>([]); // Store all orders
-  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedReceipt, setSelectedReceipt] = useState<any | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -139,29 +138,18 @@ export default function AdminOrders() {
     fetchAllOrders();
   }, []);
 
-  // Client-side filtering for search AND status (no API call)
+  // Client-side filtering for status only (no search)
   useEffect(() => {
     let filtered = allOrders;
 
-    // Filter by status first
+    // Filter by status
     if (statusFilter !== 'All') {
       filtered = filtered.filter(order => order.status === statusFilter);
     }
 
-    // Then filter by search keyword
-    if (search.trim()) {
-      const keyword = search.toLowerCase();
-      filtered = filtered.filter(order =>
-        order.orderId.toString().includes(keyword) ||
-        order.customerName.toLowerCase().includes(keyword) ||
-        order.tableNumber.toLowerCase().includes(keyword) ||
-        order.status.toLowerCase().includes(keyword)
-      );
-    }
-
     setOrders(filtered);
     setCurrentPage(1);
-  }, [search, statusFilter, allOrders]);
+  }, [statusFilter, allOrders]);
 
   const handleMarkAsLunas = async (orderId: number) => {
     try {
@@ -244,32 +232,6 @@ export default function AdminOrders() {
                 ))}
               </div>
             </div>
-          </div>
-
-          {/* ── Search bar with clear button ── */}
-          <div className="relative">
-            <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" strokeLinecap="round" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Search orders, customers, or tables..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-11 pr-11 py-3 rounded-xl border border-stone-200 bg-white text-[14px] text-stone-700 placeholder-stone-400 outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition shadow-sm"
-            />
-            {/* Clear button (X) */}
-            {search && (
-              <button
-                onClick={() => setSearch('')}
-                className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded-full bg-stone-200 hover:bg-stone-300 text-stone-600 transition"
-                title="Clear search"
-              >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            )}
           </div>
 
           {/* ── Live Orders table ── */}

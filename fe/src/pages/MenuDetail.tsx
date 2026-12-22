@@ -1,14 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getApiUrl } from '../config/api';
-
-interface Product {
-  productId: number;
-  productName: string;
-  category: string;
-  price: number;
-  description: string;
-  imageUrl: string;
-}
+import { getProductById, type Product } from '../services/productService';
 
 export interface MenuDetailProps {
   id: number;
@@ -25,7 +16,6 @@ function isSpicy(product: Product): boolean {
 export default function MenuDetail({ id, onClose }: MenuDetailProps) {
   const [product, setProduct] = useState<Product | null>(null);
   const [quantity, setQuantity] = useState(1);
-  const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -34,26 +24,19 @@ export default function MenuDetail({ id, onClose }: MenuDetailProps) {
 
     const fetchProductDetail = async () => {
       try {
-        const response = await fetch(
-          getApiUrl(`/api/products/${id}`)
+        const productData = await getProductById(id);
+        setProduct(productData);
+        
+        // Load existing quantity from cart if item exists
+        const existingCart = JSON.parse(localStorage.getItem('cart') || '[]');
+        const existingItem = existingCart.find(
+          (item: { productId: number }) => item.productId === productData.productId
         );
-        if (response.ok) {
-          const productData = await response.json();
-          setProduct(productData);
-          
-          // Load existing quantity and notes from cart if item exists
-          const existingCart = JSON.parse(localStorage.getItem('cart') || '[]');
-          const existingItem = existingCart.find(
-            (item: { productId: number }) => item.productId === productData.productId
-          );
-          
-          if (existingItem) {
-            setQuantity(existingItem.quantity || 1);
-            setNotes(existingItem.notes || '');
-          } else {
-            setQuantity(1);
-            setNotes('');
-          }
+        
+        if (existingItem) {
+          setQuantity(existingItem.quantity || 1);
+        } else {
+          setQuantity(1);
         }
       } catch (error) {
         console.error('Gagal memuat detail produk:', error);
@@ -71,25 +54,25 @@ export default function MenuDetail({ id, onClose }: MenuDetailProps) {
     if (!product) return;
 
     const existingCart = JSON.parse(localStorage.getItem('cart') || '[]');
+    
+    // Find item with same productId (regardless of notes)
+    const itemIndex = existingCart.findIndex(
+      (item: { productId: number }) => item.productId === product.productId
+    );
+
     const newItem = {
       productId: product.productId,
       productName: product.productName,
       price: product.price,
       quantity,
-      notes,
       imageUrl: product.imageUrl,
     };
 
-    const itemIndex = existingCart.findIndex(
-      (item: { productId: number; notes: string }) =>
-        item.productId === product.productId && item.notes === notes
-    );
-
-    // If item exists with same notes, replace the quantity instead of adding
+    // If item exists, replace it completely (update quantity and notes)
     if (itemIndex > -1) {
-      existingCart[itemIndex].quantity = quantity;
-      existingCart[itemIndex].notes = notes;
+      existingCart[itemIndex] = newItem;
     } else {
+      // Otherwise add as new item
       existingCart.push(newItem);
     }
 
@@ -153,28 +136,6 @@ export default function MenuDetail({ id, onClose }: MenuDetailProps) {
             {product.description}
           </p>
 
-          {/* Special Notes */}
-          <div>
-            <div className="flex items-center gap-1.5 mb-2">
-              <svg className="w-3.5 h-3.5 text-[#2e2520]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 3.487a2.25 2.25 0 113.182 3.182L7.5 19.213l-4.5 1.5 1.5-4.5L16.862 3.487z" />
-              </svg>
-              <span className="text-[11px] font-bold text-[#2e2520] tracking-widest uppercase">
-                Special Notes
-              </span>
-            </div>
-            <textarea
-              rows={3}
-              placeholder="contoh: Pedas level 3, Gak pake daun bawang"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-stone-200 bg-white text-[13px] text-[#2e2520] placeholder-stone-300 outline-none transition resize-none"
-              style={{ boxShadow: 'none' }}
-              onFocus={(e) => e.target.style.boxShadow = '0 0 0 2px #B8A98C'}
-              onBlur={(e) => e.target.style.boxShadow = 'none'}
-            />
-          </div>
-
           {/* Set Quantity */}
           <div className="flex items-center justify-between rounded-2xl px-4 py-3" style={{ backgroundColor: '#F5F1EC' }}>
             <div>
@@ -220,7 +181,12 @@ export default function MenuDetail({ id, onClose }: MenuDetailProps) {
   return (
     <div
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex flex-col justify-end md:justify-center md:items-center"
-      onClick={onClose}
+      onClick={(e) => {
+        // Only close if clicked on backdrop directly (not on modal content)
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
     >
 
       {/* MOBILE — Bottom Sheet (< md) */}

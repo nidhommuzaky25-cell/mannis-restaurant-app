@@ -1,4 +1,4 @@
-import { getApiUrl } from '../config/api';
+import { apiGet, apiPost, apiPut, handleJsonResponse } from '../utils/apiClient';
 
 /**
  * Order Service
@@ -54,72 +54,35 @@ export interface OrderReceipt {
  * Get all orders atau search by keyword (Admin only - requires JWT)
  */
 export const getAllOrders = async (search?: string): Promise<Order[]> => {
-  const url = search
-    ? getApiUrl(`/api/orders?search=${encodeURIComponent(search)}`)
-    : getApiUrl('/api/orders');
+  const endpoint = search
+    ? `/api/orders?search=${encodeURIComponent(search)}`
+    : '/api/orders';
   
-  const token = localStorage.getItem('admin_token');
-  const response = await fetch(url, {
-    headers: {
-      'Authorization': token ? `Bearer ${token}` : ''
-    }
-  });
-  
-  if (!response.ok) {
-    throw new Error(`Failed to fetch orders: ${response.statusText}`);
-  }
-  
-  return response.json();
+  const response = await apiGet(endpoint); // Auto attach JWT token
+  return handleJsonResponse<Order[]>(response);
 };
 
 /**
- * Get order by ID
+ * Get order by ID (Public endpoint for customer view)
  */
 export const getOrderById = async (orderId: number): Promise<Order> => {
-  const response = await fetch(getApiUrl(`/api/orders?search=${orderId}`));
-  
-  if (!response.ok) {
-    throw new Error(`Failed to fetch order: ${response.statusText}`);
-  }
-  
-  const orders = await response.json();
-  
-  if (!orders || orders.length === 0) {
-    throw new Error('Order not found');
-  }
-  
-  return orders[0];
+  const response = await apiGet(`/api/orders/public/${orderId}`, { skipAuth: true });
+  return handleJsonResponse<Order>(response);
 };
 
 /**
- * Create new order
+ * Create new order (Public endpoint)
  */
 export const createOrder = async (orderData: OrderCreateDto): Promise<{ orderId: number }> => {
-  const response = await fetch(getApiUrl('/api/orders'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(orderData),
-  });
-  
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `Failed to create order: ${response.statusText}`);
-  }
-  
-  return response.json();
+  const response = await apiPost('/api/orders', orderData, { skipAuth: true });
+  return handleJsonResponse<{ orderId: number }>(response);
 };
 
 /**
  * Mark order as "Lunas" (paid) - Admin only - requires JWT
  */
 export const markOrderAsLunas = async (orderId: number): Promise<void> => {
-  const token = localStorage.getItem('admin_token');
-  const response = await fetch(getApiUrl(`/api/orders/${orderId}/lunas`), {
-    method: 'PUT',
-    headers: {
-      'Authorization': token ? `Bearer ${token}` : ''
-    }
-  });
+  const response = await apiPut(`/api/orders/${orderId}/lunas`);
   
   if (!response.ok) {
     throw new Error(`Failed to mark order as lunas: ${response.statusText}`);
@@ -127,15 +90,9 @@ export const markOrderAsLunas = async (orderId: number): Promise<void> => {
 };
 
 /**
- * Get order receipt/struk
+ * Get order receipt/struk (Public endpoint)
  */
 export const getOrderReceipt = async (orderId: number): Promise<OrderReceipt> => {
-  const response = await fetch(getApiUrl(`/api/orders/${orderId}/struk`));
-  
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `Failed to get receipt: ${response.statusText}`);
-  }
-  
-  return response.json();
+  const response = await apiGet(`/api/orders/${orderId}/struk`, { skipAuth: true });
+  return handleJsonResponse<OrderReceipt>(response);
 };

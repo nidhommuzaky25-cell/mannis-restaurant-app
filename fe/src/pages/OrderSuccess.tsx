@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getApiUrl } from '../config/api';
+import { QRCodeSVG } from 'qrcode.react';
+import { getOrderById } from '../services/orderService';
 
 interface OrderDetailResponse {
   orderId: number;
@@ -25,20 +26,18 @@ export default function OrderSuccess() {
   useEffect(() => {
     const fetchOrderData = async () => {
       try {
-        const response = await fetch(
-          getApiUrl(`/api/orders/public/${id}`)
-        );
-        if (response.ok) {
-          const data = await response.json();
-          setOrder(data);
-        }
+        const data = await getOrderById(Number(id));
+        setOrder(data);
       } catch (error) {
         console.error('Gagal memuat status order:', error);
       } finally {
         setLoading(false);
       }
     };
-    fetchOrderData();
+    
+    if (id) {
+      fetchOrderData();
+    }
   }, [id]);
 
   // ── Loading ──
@@ -70,7 +69,10 @@ export default function OrderSuccess() {
     );
   }
 
-  const tax = order.totalAmount * 0.1;
+  // Backend totalAmount is subtotal (without tax)
+  const subtotal = order.totalAmount;
+  const tax = subtotal * 0.1;
+  const grandTotal = subtotal + tax;
 
   return (
     <div className="min-h-screen bg-white font-sans text-[#2e2520]">
@@ -141,6 +143,40 @@ export default function OrderSuccess() {
               </svg>
               <span className="text-[12px] text-stone-400 font-medium">Meja</span>
               <span className="text-[13px] font-black text-[#2e2520]">{order.tableNumber}</span>
+            </div>
+          </div>
+
+          {/* ══════════════════════════════════════
+              QR CODE SECTION
+          ══════════════════════════════════════ */}
+          <div className="w-full bg-white rounded-3xl shadow-xl shadow-stone-200/60 p-8 flex flex-col items-center gap-4">
+            <div className="text-center">
+              <p className="text-[11px] font-bold text-stone-400 uppercase tracking-widest mb-1">
+                QR Code Pesanan
+              </p>
+              <p className="text-[13px] text-stone-500">
+                Tunjukkan ke kasir untuk pembayaran
+              </p>
+            </div>
+
+            {/* QR Code */}
+            <div className="bg-white p-6 rounded-2xl border-4 border-stone-100 shadow-inner">
+              <QRCodeSVG 
+                value={`ORDER-${order.orderId}`}
+                size={200}
+                level="H"
+                includeMargin={false}
+                fgColor="#2e2520"
+                bgColor="#ffffff"
+              />
+            </div>
+
+            {/* Order ID */}
+            <div className="text-center">
+              <p className="text-[10px] text-stone-400 font-medium mb-1">Order ID</p>
+              <p className="text-[24px] font-black tracking-tight" style={{ color: '#B8A98C' }}>
+                #{order.orderId}
+              </p>
             </div>
           </div>
 
@@ -227,7 +263,7 @@ export default function OrderSuccess() {
                 <div className="flex justify-between items-center">
                   <span className="text-[12px] text-stone-400">Subtotal</span>
                   <span className="text-[12px] text-stone-500 font-medium">
-                    Rp {(order.totalAmount - tax).toLocaleString('id-ID')}
+                    Rp {subtotal.toLocaleString('id-ID')}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -243,7 +279,7 @@ export default function OrderSuccess() {
             <div className="flex justify-between items-center px-6 py-4 mx-4 mb-5 mt-3 rounded-2xl" style={{ backgroundColor: '#F5F1EC' }}>
               <span className="text-[14px] font-bold text-[#2e2520]">Total Pembayaran</span>
               <span className="text-[22px] font-black" style={{ color: '#B8A98C' }}>
-                Rp {order.totalAmount.toLocaleString('id-ID')}
+                Rp {grandTotal.toLocaleString('id-ID')}
               </span>
             </div>
 
