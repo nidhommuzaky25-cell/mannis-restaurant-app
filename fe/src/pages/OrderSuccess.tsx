@@ -69,10 +69,8 @@ export default function OrderSuccess() {
     );
   }
 
-  // Backend totalAmount is subtotal (without tax)
-  const subtotal = order.totalAmount;
-  const tax = subtotal * 0.1;
-  const grandTotal = subtotal + tax;
+  // Backend totalAmount is the final amount (no tax calculation needed)
+  const grandTotal = order.totalAmount;
 
   return (
     <div className="min-h-screen bg-white font-sans text-[#2e2520]">
@@ -263,13 +261,7 @@ export default function OrderSuccess() {
                 <div className="flex justify-between items-center">
                   <span className="text-[12px] text-stone-400">Subtotal</span>
                   <span className="text-[12px] text-stone-500 font-medium">
-                    Rp {subtotal.toLocaleString('id-ID')}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-[12px] text-stone-400">Tax (10%)</span>
-                  <span className="text-[12px] text-stone-500 font-medium">
-                    Rp {tax.toLocaleString('id-ID')}
+                    Rp {grandTotal.toLocaleString('id-ID')}
                   </span>
                 </div>
               </div>

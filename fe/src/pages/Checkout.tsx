@@ -63,8 +63,8 @@ export default function Checkout() {
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
-  const tax = totalAmount * 0.1;
-  const grandTotal = totalAmount + tax;
+  // Tax removed - final price = subtotal
+  const grandTotal = totalAmount;
 
   const handlePlaceOrder = async () => {
     // Simple validation - just highlight field in red
@@ -426,12 +426,6 @@ export default function Checkout() {
                   <span className="text-[13px] text-stone-500">Subtotal</span>
                   <span className="text-[13px] font-semibold text-[#2e2520]">
                     Rp {totalAmount.toLocaleString("id-ID")}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] text-stone-500">Tax (10%)</span>
-                  <span className="text-[13px] font-semibold text-[#2e2520]">
-                    Rp {tax.toLocaleString("id-ID")}
                   </span>
                 </div>
                 <div className="border-t border-gray-200 pt-3">

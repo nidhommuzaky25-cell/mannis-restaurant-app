@@ -39,11 +39,22 @@ export default function Menu() {
 
   useEffect(() => { saveCart(cart); }, [cart]);
 
+  // Poll cart from localStorage every 500ms to sync with modal changes
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const latestCart = getCart();
+      // Only update if cart actually changed to avoid unnecessary re-renders
+      if (JSON.stringify(latestCart) !== JSON.stringify(cart)) {
+        setCart(latestCart);
+      }
+    }, 500);
+    return () => clearInterval(interval);
+  }, [cart]);
+
   const handleCloseModal = () => {
     setSelectedProductId(null);
-    // Refresh cart from localStorage after modal closes
-    const updatedCart = getCart();
-    setCart(updatedCart);
+    // Refresh cart from localStorage immediately
+    setCart(getCart());
   };
 
   // Load all products once on mount

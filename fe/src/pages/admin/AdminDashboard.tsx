@@ -113,6 +113,14 @@ export default function AdminDashboard() {
   const availableYears = [...new Set(availableMonths.map(m => m.year))].sort((a, b) => b - a);
 
   const renderChart = () => {
+    if (!chartPoints || chartPoints.length === 0) {
+      return (
+        <div className="flex items-center justify-center h-56 text-stone-400 text-sm">
+          Belum ada data transaksi
+        </div>
+      );
+    }
+    
     const CHART_HEIGHT = 220;
     const Y_STEPS = 5;
     const rawMax = maxRevenue || 1;
@@ -136,12 +144,12 @@ export default function AdminDashboard() {
         <div className="flex-1 flex flex-col">
           <div className="relative flex items-end gap-2 border-l border-b border-stone-200 bg-gradient-to-b from-amber-50/40 to-white" style={{ height: CHART_HEIGHT - 28 }}>
             {Array.from({ length: Y_STEPS }).map((_, i) => (
-              <div key={i} className="absolute left-0 right-0 border-t border-dashed border-stone-200" style={{ bottom: `${((i + 1) / Y_STEPS) * 100}%` }} />
+              <div key={`grid-${i}`} className="absolute left-0 right-0 border-t border-dashed border-stone-200" style={{ bottom: `${((i + 1) / Y_STEPS) * 100}%` }} />
             ))}
             {chartPoints.map((point, idx) => {
               const heightPct = niceMax > 0 ? (point.revenue / niceMax) * 100 : 0;
               return (
-                <div key={idx} className="relative flex-1 flex flex-col justify-end items-center h-full group">
+                <div key={`bar-${idx}-${point.label}`} className="relative flex-1 flex flex-col justify-end items-center h-full group">
                   {point.revenue > 0 && (
                     <div className="absolute bottom-full mb-2 hidden group-hover:flex bg-stone-800 text-white text-[11px] font-semibold px-2 py-1 rounded-lg whitespace-nowrap z-10">
                       Rp {point.revenue.toLocaleString('id-ID')}
@@ -154,7 +162,7 @@ export default function AdminDashboard() {
           </div>
           <div className="flex gap-2 mt-1.5">
             {chartPoints.map((point, idx) => (
-              <div key={idx} className="flex-1 flex justify-center">
+              <div key={`label-${idx}-${point.label}`} className="flex-1 flex justify-center">
                 <span className="text-[10px] text-stone-400 font-medium text-center leading-tight">{point.label}</span>
               </div>
             ))}
